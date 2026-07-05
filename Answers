@@ -1,0 +1,270 @@
+## Change Request 1 — small UI change
+
+### Answer
+
+```html
+<!-- 1. AT_Service -->
+
+<!-- Add a new element -->
+
+Element Name: serviceStatus
+Element Type: Short Text
+
+Allowed Values:
+- New
+- Updated
+
+<!-- Leave the field empty if no badge should be displayed -->
+
+<!-- 2. MENU_ServiceGuide -->
+
+<div class="service-card">
+
+    [IfNotEmpty context="current" type="content" key="serviceStatus"]
+        <span class="service-badge">
+            [Element context="current" type="content" key="serviceStatus"]
+        </span>
+    [/IfNotEmpty]
+
+    <img class="service-icon"
+         src="[Element context='current' type='content' key='serviceIcon']"
+         alt="[Element context='current' type='content' key='serviceTitle']" />
+
+    <h3>
+        [Element context="current" type="content" key="serviceTitle"]
+    </h3>
+
+    <p>
+        [Element context="current" type="content" key="serviceSummary"]
+    </p>
+
+    <a href="[Element context='current' type='content' key='serviceLink']">
+        View Service
+    </a>
+
+</div>
+
+
+<!-- 3. PT_ServiceDetails -->
+
+<article class="service-detail">
+
+    [IfNotEmpty context="current" type="content" key="serviceStatus"]
+        <span class="service-badge">
+            [Element context="current" type="content" key="serviceStatus"]
+        </span>
+    [/IfNotEmpty]
+
+    <h1>
+        [Element context="current" type="content" key="serviceTitle"]
+    </h1>
+
+    <div class="summary">
+        [Element context="current" type="content" key="serviceSummary"]
+    </div>
+
+    <div class="body">
+        [Element context="current" type="content" key="serviceBody"]
+    </div>
+
+    <h2>How to use</h2>
+
+    <div class="steps">
+        [Element context="current" type="content" key="serviceSteps"]
+    </div>
+
+    <a class="cta"
+       href="[Element context='current' type='content' key='serviceLink']">
+        Start Service
+    </a>
+
+</article>
+
+```
+
+# Rationale:
+
+Rationale:
+
+I added a Short Text element called serviceStatus to store the badge value. The badge is displayed only when the field has a value, so services without a status do not show a badge. The same service-badge CSS class is used on both the Service Guide and Service Details page to keep the design consistent and easy to maintain.
+
+---
+
+## Change Request 2 — structural change
+
+### Answer
+
+```html
+<!-- 1. AT_Service -->
+
+<!-- Add a new element -->
+
+Element Name: featuredService
+Element Type: Checkbox
+
+Purpose:
+- Checked: Show the service in the Featured Services section.
+- Unchecked: Show the service only in its assigned category.
+
+<!-- No changes are required to the existing Service Categories taxonomy. -->
+
+<!-- 2. Home Page Layout -->
+
+<div class="featured-services">
+    <h2>Featured Services</h2>
+
+    <!-- Menu filtered by featuredService = Checked -->
+    [Component name="MENU_FeaturedServices"]
+</div>
+
+<div class="service-category">
+    <h2>Individuals</h2>
+
+    <!-- Filter by Individuals category -->
+    [Component name="MENU_Individuals"]
+</div>
+
+<div class="service-category">
+    <h2>Business</h2>
+
+    <!-- Filter by Business category -->
+    [Component name="MENU_Business"]
+</div>
+
+<div class="service-category">
+    <h2>Vehicles</h2>
+
+    <!-- Filter by Vehicles category -->
+    [Component name="MENU_Vehicles"]
+</div>
+
+<div class="service-category">
+    <h2>Travel</h2>
+
+    <!-- Filter by Travel category -->
+    [Component name="MENU_Travel"]
+</div>
+
+<div class="service-category">
+    <h2>Documents</h2>
+
+    <!-- Filter by Documents category -->
+    [Component name="MENU_Documents"]
+</div>
+
+<!-- Shared Service Card -->
+
+<div class="service-card">
+
+    [IfNotEmpty context="current" type="content" key="serviceStatus"]
+        <span class="service-badge">
+            [Element context="current" type="content" key="serviceStatus"]
+        </span>
+    [/IfNotEmpty]
+
+    <img class="service-icon"
+         src="[Element context='current' type='content' key='serviceIcon']"
+         alt="[Element context='current' type='content' key='serviceTitle']" />
+
+    <h3>
+        [Element context="current" type="content" key="serviceTitle"]
+    </h3>
+
+    <p>
+        [Element context="current" type="content" key="serviceSummary"]
+    </p>
+
+    <a href="[Element context='current' type='content' key='serviceLink']">
+        View Service
+    </a>
+
+</div>
+```
+
+# Rationale:
+
+I added a Checkbox element called featuredService to identify featured services. I used separate menu components for each category because they are simple to manage, easy to maintain, and allow services to be grouped clearly. This approach also supports better caching and performance while reusing the same service card design across all sections.
+
+---
+
+## Code Review — what's wrong with this?
+
+### Answer
+
+# Issues found :
+
+1. Inline CSS is used, making the code harder to maintain. CSS should be kept in a shared stylesheet.
+
+2. The menu scope is set to all libraries, which may return unwanted content and reduce performance. It should be limited to the Services site area.
+
+3. Unlimited results (`max results=0`) may affect performance when the number of services increases.
+
+4. Caching is disabled, causing the menu to be generated on every request and increasing server load.
+
+5. No sorting is configured, so services may appear in an inconsistent order. Sorting by title is recommended.
+
+6. The image URL is hard-coded. The image should be retrieved dynamically from the WCM content.
+
+7. The image does not include a proper alt attribute, reducing accessibility.
+
+8. The service title uses the content property instead of the `serviceTitle` element, which may display incorrect information.
+
+9. The "Read more" link is hard-coded, so every card opens the same page instead of the correct service.
+
+10. The card mixes styling with HTML, making the markup less reusable and harder to maintain.
+
+## Corrected markup:
+
+```html
+<!-- Shared CSS -->
+[Component name="ServiceCardStyles"]
+
+<div class="service-guide">
+
+    <!-- Service Guide Menu -->
+    <!-- Scope: Services Site Area -->
+    <!-- Sort: Title (Ascending) -->
+    <!-- Maximum Results: As required -->
+    <!-- Caching: Enabled -->
+
+    [Component name="MENU_ServiceGuide"]
+
+</div>
+
+<!-- Service Card Result Design -->
+
+<div class="service-card">
+
+    <img class="service-icon"
+         src="[Element context='current' type='content' key='serviceIcon']"
+         alt="[Element context='current' type='content' key='serviceTitle']" />
+
+    <h3>
+        [Element context="current" type="content" key="serviceTitle"]
+    </h3>
+
+    <p>
+        [Element context="current" type="content" key="serviceSummary"]
+    </p>
+
+    <a class="service-link"
+       href="[Element context='current' type='content' key='serviceLink']">
+        Read More
+    </a>
+
+</div>
+```
+
+---
+
+## Trade-off Questions
+
+### Answer
+
+**1.**
+
+I would choose category-scoped menus because each category is separated, so it is easy to manage, update, and maintain. It also improves performance through separate caching. One menu is simple but becomes messy when services grow, and REST API is powerful but too complex for this need.
+
+**2.**
+
+Since the page is high traffic, I would use caching to improve speed. When data changes, the cache should be refreshed so users see updated content. If possible, I would also use pre-rendering to load the page faster.
